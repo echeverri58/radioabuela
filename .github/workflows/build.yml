@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Descargar código
         uses: actions/checkout@v4
@@ -17,16 +18,37 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: 'gradle'
 
-      - name: Quitar firma personalizada y compilar APK
+      - name: Compilar APK Debug
         run: |
-          sed -i '/signingConfig/d' app/build.gradle.kts
-          gradle assembleDebug --no-daemon -Djava.awt.headless=true
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx2048m"
 
       - name: Firmar APK para instalar en Android
         run: |
-          keytool -genkey -v -keystore /tmp/my.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/apksigner sign --ks /tmp/my.keystore --ks-pass pass:android --out app-final.apk app/build/outputs/apk/debug/*.apk
+          BUILD_TOOLS=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)
+          APK_SRC=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+
+          keytool -genkeypair -v \
+            -keystore /tmp/my.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" sign \
+            --ks /tmp/my.keystore \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out app-final.apk \
+            "$APK_SRC"
+
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose app-final.apk
 
       - name: Guardar APK listo para descargar
         uses: actions/upload-artifact@v4
