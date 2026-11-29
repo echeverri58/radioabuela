@@ -18,9 +18,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Configurar entorno Android
-        uses: android-actions/setup-android@v3
-
       - name: Compilar APK con Gradle
         run: gradle assembleDebug
 
