@@ -18,8 +18,23 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Compilar APK con Gradle
-        run: gradle assembleDebug
+      - name: Preparar firma y compilar APK
+        run: |
+          echo "--- Revisando signingConfigs en app/build.gradle.kts ---"
+          grep -A 10 "signingConfigs" app/build.gradle.kts || true
+          
+          STORE_PASS=$(grep -oP 'storePassword\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
+          KEY_ALIAS=$(grep -oP 'keyAlias\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
+          KEY_PASS=$(grep -oP 'keyPassword\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
+          
+          STORE_PASS=${STORE_PASS:-android}
+          KEY_ALIAS=${KEY_ALIAS:-androiddebugkey}
+          KEY_PASS=${KEY_PASS:-android}
+          
+          keytool -genkey -v -keystore "$GITHUB_WORKSPACE/debug.keystore" -storepass "$STORE_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          ls -la "$GITHUB_WORKSPACE/debug.keystore"
+          
+          gradle assembleDebug --no-daemon -Djava.awt.headless=true -Dorg.gradle.jvmargs="-Xmx4g -Djava.awt.headless=true"
 
       - name: Guardar APK para descarga
         uses: actions/upload-artifact@v4
