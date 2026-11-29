@@ -1,4 +1,4 @@
-name: Compilar APK Android Nativo
+name: Compilar APK Directo
 
 on:
   push:
@@ -18,26 +18,18 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Preparar firma y compilar APK
+      - name: Quitar firma personalizada y compilar APK
         run: |
-          echo "--- Revisando signingConfigs en app/build.gradle.kts ---"
-          grep -A 10 "signingConfigs" app/build.gradle.kts || true
-          
-          STORE_PASS=$(grep -oP 'storePassword\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
-          KEY_ALIAS=$(grep -oP 'keyAlias\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
-          KEY_PASS=$(grep -oP 'keyPassword\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
-          
-          STORE_PASS=${STORE_PASS:-android}
-          KEY_ALIAS=${KEY_ALIAS:-androiddebugkey}
-          KEY_PASS=${KEY_PASS:-android}
-          
-          keytool -genkey -v -keystore "$GITHUB_WORKSPACE/debug.keystore" -storepass "$STORE_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          ls -la "$GITHUB_WORKSPACE/debug.keystore"
-          
-          gradle assembleDebug --no-daemon -Djava.awt.headless=true -Dorg.gradle.jvmargs="-Xmx4g -Djava.awt.headless=true"
+          sed -i '/signingConfig/d' app/build.gradle.kts
+          gradle assembleDebug --no-daemon -Djava.awt.headless=true
 
-      - name: Guardar APK para descarga
+      - name: Firmar APK para instalar en Android
+        run: |
+          keytool -genkey -v -keystore /tmp/my.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/apksigner sign --ks /tmp/my.keystore --ks-pass pass:android --out app-final.apk app/build/outputs/apk/debug/*.apk
+
+      - name: Guardar APK listo para descargar
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: radioabuela-apk
+          path: app-final.apk
