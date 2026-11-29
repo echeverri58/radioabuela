@@ -1,4 +1,4 @@
-name: Compilar Web a APK
+name: Compilar APK Inteligente
 
 on:
   push:
@@ -23,18 +23,35 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Construir web y envolver en Android
+      - name: Buscar proyecto y compilar APK
         run: |
-          npm install
-          npm run build
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "RadioAbuela" "com.radioabuela.app" --web-dir=dist
-          npx cap add android
-          npx cap sync
-          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          if [ -n "$(find . -maxdepth 3 -name 'gradlew')" ]; then
+            DIR=$(dirname $(find . -maxdepth 3 -name 'gradlew' | head -n 1))
+            echo "Proyecto Android nativo encontrado en: $DIR"
+            cd "$DIR"
+            chmod +x gradlew
+            ./gradlew assembleDebug
+            find . -name "app-debug.apk" -exec cp {} $GITHUB_WORKSPACE/app-debug.apk \;
+          elif [ -n "$(find . -maxdepth 3 -name 'package.json')" ]; then
+            DIR=$(dirname $(find . -maxdepth 3 -name 'package.json' | head -n 1))
+            echo "Proyecto Web encontrado en: $DIR"
+            cd "$DIR"
+            npm install
+            npm run build
+            npm install @capacitor/core @capacitor/cli @capacitor/android
+            npx cap init "RadioAbuela" "com.radioabuela.app" --web-dir=dist
+            npx cap add android
+            npx cap sync
+            cd android && chmod +x gradlew && ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/app-debug.apk
+          else
+            echo "No se encontró package.json ni gradlew. Archivos en el repo:"
+            find . -maxdepth 3
+            exit 1
+          fi
 
       - name: Guardar APK para descarga
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: app-debug.apk
