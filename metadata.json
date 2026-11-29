@@ -1,0 +1,6 @@
+{
+  "name": "Radio Alarma",
+  "description": "Radio despertador y sintonizador mundial con Radio Auténtica Medellín, encendido programado y temporizador de apagado automático.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

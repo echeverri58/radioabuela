@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Radio Alarma</string>
+    <string name="channel_name_playback">Reproducción de Radio</string>
+    <string name="channel_desc_playback">Controles de reproducción de radio en segundo plano</string>
+    <string name="channel_name_alarm">Alarmas de Radio</string>
+    <string name="channel_desc_alarm">Alarmas programadas para encender la radio</string>
+    <string name="action_stop">Detener</string>
+    <string name="action_play">Reproducir</string>
+    <string name="action_pause">Pausar</string>
+</resources>
